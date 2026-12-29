@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "database": "shop",
+  "objects": {
+    "dbo.discount_report": {
+      "type": "SQL_STORED_PROCEDURE",
+      "description": null,
+      "columns": {},
+      "uses": {
+        "dbo.sales": {
+          "columns": [
+            "discount",
+            "store_id"
+          ],
+          "writes": false
+        }
+      },
+      "foreign_keys": [],
+      "definition": "CREATE PROCEDURE dbo.discount_report AS\nSELECT store_id, SUM(discount) AS discount FROM dbo.sales GROUP BY store_id;\n",
+      "dynamic_sql": false
+    },
+    "dbo.export_table": {
+      "type": "SQL_STORED_PROCEDURE",
+      "description": null,
+      "columns": {},
+      "uses": {},
+      "foreign_keys": [],
+      "definition": "CREATE PROCEDURE dbo.export_table @where nvarchar(200) AS\nBEGIN\n    -- The table name is only inside a string, so SQL Server records no dependency.\n    DECLARE @sql nvarchar(max) = N'SELECT amount FROM dbo.sales WHERE ' + @where;\n    EXEC sp_executesql @sql;\nEND;\n",
+      "dynamic_sql": true
+    },
+    "dbo.load_sale": {
+      "type": "SQL_STORED_PROCEDURE",
+      "description": null,
+      "columns": {},
+      "uses": {
+        "dbo.sales": {
+          "columns": [
+            "amount",
+            "sale_id",
+            "sold_on",
+            "store_id"
+          ],
+          "writes": true
+        }
+      },
+      "foreign_keys": [],
+      "definition": "CREATE PROCEDURE dbo.load_sale @id int, @store int, @day date, @amount decimal(10,2) AS\nINSERT dbo.sales (sale_id, store_id, sold_on, amount) VALUES (@id, @store, @day, @amount);\n",
+      "dynamic_sql": false
+    },
+    "dbo.receipts": {
+      "type": "SYNONYM",
+      "description": null,
+      "columns": {},
+      "uses": {
+        "dbo.sales": {
+          "columns": null,
+          "writes": false
+        }
+      },
+      "foreign_keys": []
+    },
+    "dbo.sales": {
+      "type": "USER_TABLE",
+      "description": "One row per receipt line",
+      "columns": {
+        "sale_id": {
+          "type": "int",
+          "nullable": false,
+          "description": null
+        },
+        "store_id": {
+          "type": "int",
+          "nullable": false,
+          "description": null
+        },
+        "sold_on": {
+          "type": "date",
+          "nullable": false,
+          "description": null
+        },
+        "amount": {
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "description": "Gross amount, UAH"
+        },
+        "discount": {
+          "type": "decimal(10,2)",
+          "nullable": true,
+          "description": null
+        }
+      },
+      "uses": {},
+      "foreign_keys": [
+        [
+          "store_id",
+          "dbo.stores",
+          "store_id"
+        ]
+      ]
+    },
+    "dbo.stores": {
+      "type": "USER_TABLE",
+      "description": null,
+      "columns": {
+        "store_id": {
+          "type": "int",
+          "nullable": false,
+          "description": null
+        },
+        "city": {
+          "type": "nvarchar(50)",
+          "nullable": true,
+          "description": null
+        }
+      },
+      "uses": {},
+      "foreign_keys": []
+    },
+    "mart.city_sales": {
+      "type": "VIEW",
+      "description": null,
+      "columns": {
+        "city": {
+          "type": "nvarchar(50)",
+          "nullable": true,
+          "description": null
+        },
+        "sold_on": {
+          "type": "date",
+          "nullable": false,
+          "description": null
+        },
+        "amount": {
+          "type": "decimal(38,2)",
+          "nullable": true,
+          "description": null
+        }
+      },
+      "uses": {
+        "mart.daily_sales": {
+          "columns": [
+            "amount",
+            "sold_on",
+            "store_id"
+          ],
+          "writes": false
+        },
+        "dbo.stores": {
+          "columns": [
+            "city",
+            "store_id"
+          ],
+          "writes": false
+        }
+      },
+      "foreign_keys": [],
+      "definition": "CREATE VIEW mart.city_sales AS\nSELECT s.city, d.sold_on, d.amount FROM mart.daily_sales d JOIN dbo.stores s ON s.store_id = d.store_id;\n",
+      "dynamic_sql": false
+    },
+    "mart.daily_sales": {
+      "type": "VIEW",
+      "description": null,
+      "columns": {
+        "sold_on": {
+          "type": "date",
+          "nullable": false,
+          "description": null
+        },
+        "store_id": {
+          "type": "int",
+          "nullable": false,
+          "description": null
+        },
+        "amount": {
+          "type": "decimal(38,2)",
+          "nullable": true,
+          "description": null
+        }
+      },
+      "uses": {
+        "dbo.sales": {
+          "columns": [
+            "amount",
+            "sold_on",
+            "store_id"
+          ],
+          "writes": false
+        }
+      },
+      "foreign_keys": [],
+      "definition": "CREATE VIEW mart.daily_sales AS\nSELECT sold_on, store_id, SUM(amount) AS amount FROM dbo.sales GROUP BY sold_on, store_id;\n",
+      "dynamic_sql": false
+    }
+  },
+  "jobs": [],
+  "warnings": []
+}

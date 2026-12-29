@@ -1,0 +1,43 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: "3.9", sqlserver: "2019-latest"}
+          - {os: ubuntu-latest, python: "3.13", sqlserver: "2022-latest"}
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:${{ matrix.sqlserver }}
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Local_test_123
+        ports: ["1433:1433"]
+    env:
+      MSSQL_PASSWORD: Local_test_123
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install ".[dev]"
+      - run: ruff check .
+      - name: Wait for SQL Server
+        run: |
+          for i in $(seq 1 45); do
+            python -c "import pymssql; pymssql.connect('localhost', 'sa', '$MSSQL_PASSWORD')" 2>/dev/null && exit 0
+            sleep 2
+          done
+          exit 1
+      - run: python -m pytest -q
+      - run: sqlimpact impact examples/sales.json dbo.sales.amount

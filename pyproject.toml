@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sqlimpact"
+version = "0.1.0"
+description = "See what breaks in SQL Server before you change a table, view or procedure"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Oleksandr Neznamov" }]
+keywords = ["sql-server", "impact-analysis", "dependencies", "data-lineage", "documentation"]
+dependencies = ["pymssql>=2.3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+sqlimpact = "sqlimpact.cli:main"
+
+[project.urls]
+Source = "https://github.com/oneznamov/sqlimpact"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
